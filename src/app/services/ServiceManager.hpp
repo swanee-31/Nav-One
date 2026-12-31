@@ -49,6 +49,8 @@ public:
     void broadcast(const std::string& data, const std::string& sourceId);
 
     bool isSourceEnabled(const std::string& id) const;
+    void reconcileLoopbackUdp();
+    std::string getLoopbackConflictMessage() const;
 
 private:
     mutable std::recursive_mutex _mutex;
@@ -57,6 +59,7 @@ private:
     
     std::map<std::string, std::unique_ptr<Network::IService>> _activeServices;
     std::map<std::string, std::unique_ptr<Network::IService>> _activeOutputs;
+    std::string _loopbackConflictMessage;
     
     LogCallback _logCallback;
 };

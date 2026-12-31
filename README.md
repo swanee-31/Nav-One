@@ -74,6 +74,37 @@ sudo apt-get install build-essential cmake git libx11-dev libxrandr-dev libxiner
     *   Windows : `.\src\Debug\NavOne.exe`
     *   Linux/Mac : `./src/NavOne`
 
+### Instructions pour créer des packages installables
+#### Pour Windows (win64) :
+cmake -S . -B build-win64 -G "Visual Studio 17 2022" -A x64
+cmake --build build-win64 --config Release
+cpack --config build-win64/CPackConfig.cmake -C Release
+
+Les paquets générés se trouvent généralement à la racine :
+
+NavOne-0.1.0-win64.zip
+NavOne-0.1.0-win64.exe
+
+##### Installer directement depuis l’arbre installé (Windows)
+cmake --install build-win64 --config Release --prefix .\install
+
+#### Pour Unix/Linux -- TGZ, DEB et RPM
+cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
+cmake --build build-release --config Release
+cpack --config build-release/CPackConfig.cmake -C Release
+
+##### Installer directement depuis l’arbre installé (Unix/Linux)
+cmake --install build-release --prefix ./install
+
+## Configuration
+Dès son lancement, NavOne lit le fichier (par défaut) nav-one.xml pour récupérer sa configuration.
+Ce fichier est mis à jour automatiquement, dès qu'on modifie des paramètre dans la configuration du simulateur.
+Il est mis à jour à la demande pour les paramètres de communication (communication settings -> save configuration).
+Si ce fichier XML est absent lors du lancement de l'application, il sera créé avec des valeur par défaut et 3 cibles AIS 
+(ZIGOMAR, YAMATO et TITANIC).
+Les données par défaut du simulateur de GPS et cibles AIS les positionnent au large de Leucate (Méditerranée, France).
+Par défaut, les trames NMEA sont réémises (multiplexée) sur l'interface loopback (127.0.0.1) port UDP 10110 : utile pour tester rapidement une application de navigation.
+
 ## Utilisation
 
 1.  **Configuration** : Allez dans le menu `Configuration > Communication` pour ajouter des sources Série ou UDP.

@@ -9,14 +9,48 @@ namespace Utils {
 void ConfigManager::load(const std::string& filename) {
     _sources.clear();
     _outputs.clear();
+    _displayConfig = App::DisplayConfig{};
+    _simulatorConfig = Simulator::SimulatorConfig{};
+    _simulatorConfig.aisTargets = Simulator::createDefaultAisTargets(
+        _simulatorConfig.startLatitude, _simulatorConfig.startLongitude);
+
     XMLDocument doc;
     if (doc.LoadFile(filename.c_str()) != XML_SUCCESS) {
         std::cerr << "Failed to load config file: " << filename << std::endl;
+        App::DataSourceConfig udpSource;
+        udpSource.id = "UDP_DEFAULT";
+        udpSource.name = "Default UDP Listener";
+        udpSource.type = App::SourceType::Udp;
+        udpSource.port = 10110;
+        udpSource.enabled = false;
+        _sources.push_back(udpSource);
+
+        App::DataSourceConfig simSource;
+        simSource.id = "SIMULATOR";
+        simSource.name = "Internal Simulator";
+        simSource.type = App::SourceType::Simulator;
+        simSource.enabled = true;
+        _sources.push_back(simSource);
+
+        App::DataOutputConfig udpLoopbackOutput;
+        udpLoopbackOutput.id = "UDP_LOOPBACK";
+        udpLoopbackOutput.name = "UDP Loopback";
+        udpLoopbackOutput.type = App::OutputType::Udp;
+        udpLoopbackOutput.address = "127.0.0.1";
+        udpLoopbackOutput.port = 10110;
+        udpLoopbackOutput.enabled = true;
+        udpLoopbackOutput.multiplexAll = true;
+        _outputs.push_back(udpLoopbackOutput);
+
+        save(filename);
         return;
     }
 
     XMLElement* root = doc.FirstChildElement("NavOneConfig");
-    if (!root) return;
+    if (!root) {
+        save(filename);
+        return;
+    }
 
     XMLElement* sourcesElem = root->FirstChildElement("DataSources");
     if (sourcesElem) {
@@ -44,6 +78,8 @@ void ConfigManager::load(const std::string& filename) {
                     config.type = App::SourceType::Udp;
                     int port = sourceElem->IntAttribute("port");
                     if (port > 0) config.port = port;
+                } else if (type == "Simulator") {
+                    config.type = App::SourceType::Simulator;
                 }
             }
 
@@ -101,6 +137,17 @@ void ConfigManager::load(const std::string& filename) {
             outputElem = outputElem->NextSiblingElement("Output");
         }
     }
+    if (_outputs.empty()) {
+        App::DataOutputConfig udpLoopbackOutput;
+        udpLoopbackOutput.id = "UDP_LOOPBACK";
+        udpLoopbackOutput.name = "UDP Loopback";
+        udpLoopbackOutput.type = App::OutputType::Udp;
+        udpLoopbackOutput.address = "127.0.0.1";
+        udpLoopbackOutput.port = 10110;
+        udpLoopbackOutput.enabled = true;
+        udpLoopbackOutput.multiplexAll = true;
+        _outputs.push_back(udpLoopbackOutput);
+    }
 
     XMLElement* displayElem = root->FirstChildElement("DisplaySettings");
     if (displayElem) {
@@ -124,6 +171,34 @@ void ConfigManager::load(const std::string& filename) {
         _simulatorConfig.maxDepth = simElem->DoubleAttribute("maxDepth", 50.0);
         _simulatorConfig.minWaterTemp = simElem->DoubleAttribute("minWaterTemp", 15.0);
         _simulatorConfig.maxWaterTemp = simElem->DoubleAttribute("maxWaterTemp", 25.0);
+
+        XMLElement* aisTargetsElem = simElem->FirstChildElement("AisTargets");
+        if (aisTargetsElem) {
+            std::vector<Simulator::AisTargetConfig> targets;
+            XMLElement* targetElem = aisTargetsElem->FirstChildElement("Target");
+            while (targetElem) {
+                Simulator::AisTargetConfig target;
+                const char* name = targetElem->Attribute("name");
+                const char* callsign = targetElem->Attribute("callsign");
+                target.name = name ? name : "";
+                target.callsign = callsign ? callsign : "";
+                target.mmsi = targetElem->IntAttribute("mmsi", 0);
+                target.shipType = targetElem->IntAttribute("shipType", 60);
+                target.length = targetElem->IntAttribute("length", 0);
+                target.width = targetElem->IntAttribute("width", 0);
+                target.speed = targetElem->DoubleAttribute("speed", 0.0);
+                target.course = targetElem->DoubleAttribute("course", 0.0);
+                target.latitude = targetElem->DoubleAttribute("latitude", 0.0);
+                target.longitude = targetElem->DoubleAttribute("longitude", 0.0);
+                target.enabled = targetElem->BoolAttribute("enabled", true);
+                target.updateFrequency = targetElem->IntAttribute("updateFrequency", 10000);
+                targets.push_back(target);
+                targetElem = targetElem->NextSiblingElement("Target");
+            }
+            if (!targets.empty()) {
+                _simulatorConfig.aisTargets = targets;
+            }
+        }
     }
 }
 
@@ -150,6 +225,24 @@ void ConfigManager::save(const std::string& filename) {
     simElem->SetAttribute("maxDepth", _simulatorConfig.maxDepth);
     simElem->SetAttribute("minWaterTemp", _simulatorConfig.minWaterTemp);
     simElem->SetAttribute("maxWaterTemp", _simulatorConfig.maxWaterTemp);
+    XMLElement* aisTargetsElem = doc.NewElement("AisTargets");
+    for (const auto& target : _simulatorConfig.aisTargets) {
+        XMLElement* targetElem = doc.NewElement("Target");
+        targetElem->SetAttribute("name", target.name.c_str());
+        targetElem->SetAttribute("callsign", target.callsign.c_str());
+        targetElem->SetAttribute("mmsi", target.mmsi);
+        targetElem->SetAttribute("shipType", target.shipType);
+        targetElem->SetAttribute("length", target.length);
+        targetElem->SetAttribute("width", target.width);
+        targetElem->SetAttribute("speed", target.speed);
+        targetElem->SetAttribute("course", target.course);
+        targetElem->SetAttribute("latitude", target.latitude);
+        targetElem->SetAttribute("longitude", target.longitude);
+        targetElem->SetAttribute("enabled", target.enabled);
+        targetElem->SetAttribute("updateFrequency", target.updateFrequency);
+        aisTargetsElem->InsertEndChild(targetElem);
+    }
+    simElem->InsertEndChild(aisTargetsElem);
     root->InsertEndChild(simElem);
 
     XMLElement* sourcesElem = doc.NewElement("DataSources");
@@ -168,6 +261,8 @@ void ConfigManager::save(const std::string& filename) {
         } else if (source.type == App::SourceType::Udp) {
             sourceElem->SetAttribute("type", "UDP");
             sourceElem->SetAttribute("port", source.port);
+        } else if (source.type == App::SourceType::Simulator) {
+            sourceElem->SetAttribute("type", "Simulator");
         }
 
         sourcesElem->InsertEndChild(sourceElem);

@@ -60,6 +60,9 @@ void UdpSender::send(const std::string& data) {
 }
 
 void UdpSender::doSend(const std::string& data) {
+    if (_sendQueue.size() >= 1024) {
+        _sendQueue.pop_front();
+    }
     _sendQueue.push_back(data);
     if (!_isSending) {
         checkSendQueue();

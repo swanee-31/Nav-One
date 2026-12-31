@@ -78,54 +78,8 @@ AisSimulator::AisSimulator(std::unique_ptr<ISimulator> simulator)
     // Initialize default ships if config is empty
     auto config = getConfig();
     if (config.aisTargets.empty()) {
-        // Zigomar : a small sailing boat, very popular in France, see the movie "Liberté Oléron"
-        AisTargetConfig zigomar;
-        zigomar.name = "ZIGOMAR";
-        zigomar.callsign = "FAF9142";
-        zigomar.mmsi = 227000001;
-        zigomar.shipType = 36; // Sailing
-        zigomar.length = 6;
-        zigomar.width = 2;
-        zigomar.speed = 3.5;
-        zigomar.course = 45.0;
-        zigomar.updateFrequency = 10000; // 10s
-        // Position relative to start (approx 1NM NE)
-        zigomar.latitude = config.startLatitude + 0.015;
-        zigomar.longitude = config.startLongitude + 0.015;
-        config.aisTargets.push_back(zigomar);
-
-        // Yamato : famous Japanese battleship from WW2
-        AisTargetConfig yamato;
-        yamato.name = "YAMATO";
-        yamato.callsign = "JD0001";
-        yamato.mmsi = 431000001;
-        yamato.shipType = 35; // Military
-        yamato.length = 263;
-        yamato.width = 39;
-        yamato.speed = 21.0;
-        yamato.course = 270.0;
-        yamato.updateFrequency = 10000; // 10s
-        // Position relative to start (approx 3NM W)
-        yamato.latitude = config.startLatitude;
-        yamato.longitude = config.startLongitude - 0.05;
-        config.aisTargets.push_back(yamato);
-
-        // Titanic : the legendary passenger liner
-        AisTargetConfig titanic;
-        titanic.callsign = "MUC";
-        titanic.name = "TITANIC";
-        titanic.mmsi = 232000001;
-        titanic.shipType = 60; // Passenger
-        titanic.length = 269;
-        titanic.width = 28;
-        titanic.speed = 19.0;
-        titanic.course = 180.0;
-        titanic.updateFrequency = 10000; // 10s
-        // Position relative to start (approx 2NM S)
-        titanic.latitude = config.startLatitude - 0.03;
-        titanic.longitude = config.startLongitude;
-        config.aisTargets.push_back(titanic);
-        
+        config.aisTargets = createDefaultAisTargets(
+            config.startLatitude, config.startLongitude);
         setConfig(config);
     }
     

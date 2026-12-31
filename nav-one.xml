@@ -1,0 +1,19 @@
+<NavOneConfig>
+    <DisplaySettings fontScale="2" theme="0"/>
+    <Simulator enableGps="true" enableWind="true" enableWater="true" enableAis="true" startLatitude="43.296500000000002" startLongitude="5.3697999999999997" baseSpeed="10" baseCourse="90" minDepth="5" maxDepth="50" minWaterTemp="15" maxWaterTemp="25">
+        <AisTargets>
+            <Target name="ZIGOMAR" callsign="FAF9142" mmsi="227000001" shipType="36" length="6" width="2" speed="3.5" course="45" latitude="43.311500000000002" longitude="5.3848000000000003" enabled="true" updateFrequency="10000"/>
+            <Target name="YAMATO" callsign="JD0001" mmsi="431000001" shipType="35" length="263" width="39" speed="21" course="270" latitude="43.296500000000002" longitude="5.3197999999999999" enabled="true" updateFrequency="10000"/>
+            <Target name="TITANIC" callsign="MUC" mmsi="232000001" shipType="60" length="269" width="28" speed="19" course="180" latitude="43.266500000000001" longitude="5.3697999999999997" enabled="true" updateFrequency="10000"/>
+        </AisTargets>
+    </Simulator>
+    <DataSources>
+        <Source id="UDP_DEFAULT" name="Default UDP Listener" enabled="false" type="UDP" port="10110"/>
+        <Source id="SIMULATOR" name="Internal Simulator" enabled="true" type="Simulator"/>
+    </DataSources>
+    <DataOutputs>
+        <Output id="UDP_LOOPBACK" name="UDP Loopback" enabled="true" type="UDP" address="127.0.0.1" port="10110" multiplexAll="true">
+            <SourceIds/>
+        </Output>
+    </DataOutputs>
+</NavOneConfig>

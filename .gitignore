@@ -3,6 +3,7 @@ build/
 out/
 bin/
 obj/
+build-win64/
 
 # Visual Studio / MSBuild
 .vs/

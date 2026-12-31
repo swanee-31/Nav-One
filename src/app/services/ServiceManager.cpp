@@ -48,9 +48,17 @@ void ServiceManager::loadConfig() {
         simSource.id = "SIMULATOR";
         simSource.name = "Internal Simulator";
         simSource.type = SourceType::Simulator;
-        simSource.enabled = false; // Disabled by default as requested
+        simSource.enabled = true;
         _sources.push_back(simSource);
+    } else {
+        for (auto& source : _sources) {
+            if (source.id == "SIMULATOR") {
+                source.enabled = true;
+            }
+        }
     }
+
+    reconcileLoopbackUdp();
 
     for (const auto& source : _sources) {
         if (source.enabled) {
@@ -140,6 +148,7 @@ void ServiceManager::updateOutputState(const DataOutputConfig& config) {
     }
 
     stopOutput(config.id);
+    reconcileLoopbackUdp();
 
     try {
         if (config.type == OutputType::Serial) {
@@ -163,6 +172,20 @@ void ServiceManager::updateOutputState(const DataOutputConfig& config) {
 
 void ServiceManager::updateServiceState(const DataSourceConfig& config) {
     std::lock_guard<std::recursive_mutex> lock(_mutex);
+    reconcileLoopbackUdp();
+
+    bool sourceDisabledByLoopback = false;
+    for (const auto& source : _sources) {
+        if (source.id == config.id) {
+            sourceDisabledByLoopback = !source.enabled;
+            break;
+        }
+    }
+    if (sourceDisabledByLoopback) {
+        stopService(config.id);
+        return;
+    }
+
     if (!config.enabled) {
         stopService(config.id);
         return;
@@ -248,6 +271,50 @@ bool ServiceManager::isSourceEnabled(const std::string& id) const {
         if (source.id == id) return source.enabled;
     }
     return false;
+}
+
+void ServiceManager::reconcileLoopbackUdp() {
+    int loopbackPort = -1;
+    bool loopbackOutputActive = false;
+    for (const auto& output : _outputs) {
+        if (output.enabled &&
+            output.type == OutputType::Udp &&
+            (output.address == "127.0.0.1" || output.address == "localhost")) {
+            loopbackOutputActive = true;
+            loopbackPort = output.port;
+            break;
+        }
+    }
+
+    if (!loopbackOutputActive) {
+        _loopbackConflictMessage.clear();
+        return;
+    }
+
+    bool changed = false;
+    for (auto& source : _sources) {
+        if (source.enabled &&
+            source.type == SourceType::Udp &&
+            source.port == loopbackPort) {
+            source.enabled = false;
+            stopService(source.id);
+            changed = true;
+        }
+    }
+
+    if (changed) {
+        _loopbackConflictMessage =
+            "UDP loopback output detected on port " + std::to_string(loopbackPort) +
+            ". Matching UDP listeners, including Default UDP Listener, have been disabled to prevent an input/output loop.";
+        Utils::ConfigManager::instance().setSources(_sources);
+        Utils::ConfigManager::instance().setOutputs(_outputs);
+        Utils::ConfigManager::instance().save();
+    }
+}
+
+std::string ServiceManager::getLoopbackConflictMessage() const {
+    std::lock_guard<std::recursive_mutex> lock(_mutex);
+    return _loopbackConflictMessage;
 }
 
 } // namespace App

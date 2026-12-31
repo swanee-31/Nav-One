@@ -55,6 +55,15 @@ set(HEADERS
 
 add_executable(NavOne ${SOURCES} ${HEADERS})
 
+# Keep the runtime configuration beside the executable, including MSVC
+# multi-config output directories such as build/src/Release.
+add_custom_command(TARGET NavOne POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_SOURCE_DIR}/nav-one.xml"
+        "$<TARGET_FILE_DIR:NavOne>/nav-one.xml"
+    COMMENT "Copying default nav-one.xml beside NavOne.exe"
+)
+
 # --- Plugins ---
 
 # GPS Plugin

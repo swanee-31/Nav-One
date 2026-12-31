@@ -8,6 +8,8 @@
 namespace Simulator {
 
 BaseSimulator::BaseSimulator() : _rng(std::random_device{}()) {
+    _config.aisTargets = createDefaultAisTargets(
+        _config.startLatitude, _config.startLongitude);
     _currentLat = _config.startLatitude;
     _currentLon = _config.startLongitude;
     _currentSog = _config.baseSpeed;
@@ -18,8 +20,13 @@ BaseSimulator::BaseSimulator() : _rng(std::random_device{}()) {
 
 void BaseSimulator::setConfig(const SimulatorConfig& newConfig) {
     std::lock_guard<std::mutex> lock(_mutex);
-    bool posChanged = (newConfig.startLatitude != _config.startLatitude || newConfig.startLongitude != _config.startLongitude);
-    _config = newConfig;
+    SimulatorConfig resolvedConfig = newConfig;
+    if (resolvedConfig.aisTargets.empty()) {
+        resolvedConfig.aisTargets = createDefaultAisTargets(
+            resolvedConfig.startLatitude, resolvedConfig.startLongitude);
+    }
+    bool posChanged = (resolvedConfig.startLatitude != _config.startLatitude || resolvedConfig.startLongitude != _config.startLongitude);
+    _config = resolvedConfig;
     
     if (posChanged) {
         _currentLat = _config.startLatitude;

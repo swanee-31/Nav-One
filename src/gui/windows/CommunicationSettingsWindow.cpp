@@ -15,6 +15,12 @@ void CommunicationSettingsWindow::render() {
     ImGui::SetNextWindowSize(ImVec2(600, 400), ImGuiCond_FirstUseEver);
     if (ImGui::Begin("Communication Settings", &_visible)) {
         auto lock = _serviceManager.getLock();
+
+        const std::string loopbackConflict = _serviceManager.getLoopbackConflictMessage();
+        if (!loopbackConflict.empty()) {
+            ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.0f, 1.0f), "%s", loopbackConflict.c_str());
+            ImGui::Separator();
+        }
         
         if (ImGui::BeginTabBar("CommSettingsTabBar")) {
             

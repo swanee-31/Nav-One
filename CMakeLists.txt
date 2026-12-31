@@ -63,6 +63,7 @@ add_subdirectory(src)
 
 # --- Installation ---
 install(FILES README.md DESTINATION .)
+install(FILES nav-one.xml DESTINATION .)
 
 # --- Packaging (CPack) ---
 set(CPACK_PACKAGE_NAME "NavOne")
