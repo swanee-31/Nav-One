@@ -76,9 +76,11 @@ sudo apt-get install build-essential cmake git libx11-dev libxrandr-dev libxiner
 
 ### Instructions pour créer des packages installables
 #### Pour Windows (win64) :
+```bash
 cmake -S . -B build-win64 -G "Visual Studio 17 2022" -A x64
 cmake --build build-win64 --config Release
 cpack --config build-win64/CPackConfig.cmake -C Release
+```
 
 Les paquets générés se trouvent généralement à la racine :
 
@@ -86,15 +88,21 @@ NavOne-0.1.0-win64.zip
 NavOne-0.1.0-win64.exe
 
 ##### Installer directement depuis l’arbre installé (Windows)
+```bash
 cmake --install build-win64 --config Release --prefix .\install
+```
 
 #### Pour Unix/Linux -- TGZ, DEB et RPM
+```bash
 cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
 cmake --build build-release --config Release
 cpack --config build-release/CPackConfig.cmake -C Release
+```
 
 ##### Installer directement depuis l’arbre installé (Unix/Linux)
+```bash
 cmake --install build-release --prefix ./install
+```
 
 ## Configuration
 Dès son lancement, NavOne lit le fichier (par défaut) nav-one.xml pour récupérer sa configuration.
